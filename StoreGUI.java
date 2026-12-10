@@ -21,7 +21,7 @@ public class StoreGUI extends JFrame {
 
     public StoreGUI() {
         setTitle("General Online Shopping System");
-        setSize(620, 420);
+        setSize(680, 440);
         setDefaultCloseOperation(JFrame.DISPOSE_ON_CLOSE);
         setLocationRelativeTo(null);
         setLayout(new BorderLayout(10, 10));
@@ -45,10 +45,16 @@ public class StoreGUI extends JFrame {
 
         JButton submitBtn = new JButton("Place Order");
         JButton clearBtn = new JButton("Clear Log");
+        JButton addProductBtn = new JButton("Add Product");
+        JButton addUserBtn = new JButton("Add User");
+        JButton viewTablesBtn = new JButton("View Tables");
 
-        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 12, 6));
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 6));
         buttonPanel.add(submitBtn);
         buttonPanel.add(clearBtn);
+        buttonPanel.add(addProductBtn);
+        buttonPanel.add(addUserBtn);
+        buttonPanel.add(viewTablesBtn);
 
         JPanel topPanel = new JPanel(new BorderLayout(6, 6));
         topPanel.add(formPanel, BorderLayout.CENTER);
@@ -63,6 +69,9 @@ public class StoreGUI extends JFrame {
 
         submitBtn.addActionListener(e -> handlePlaceOrder());
         clearBtn.addActionListener(e -> outputArea.setText(""));
+        addProductBtn.addActionListener(e -> handleAddProductDialog());
+        addUserBtn.addActionListener(e -> handleAddUserDialog());
+        viewTablesBtn.addActionListener(e -> handleShowAllTables());
     }
 
     private void handlePlaceOrder() {
@@ -77,6 +86,7 @@ public class StoreGUI extends JFrame {
             Customer customer = new Customer(1, "Demo Customer", "demo@example.com", "123456", "Al Bayda");
 
             Order order = new Order(orderId, customer, selectedProduct, qty);
+            DatabaseHelper.insertOrder(order);
 
             outputArea.append("Order Placed: " + order.getOrderId()
                     + " | Product: " + selectedProduct.getName()
@@ -87,12 +97,82 @@ public class StoreGUI extends JFrame {
             orderIdField.setText("ORD-" + (orderCounter++));
 
         } catch (NumberFormatException ex) {
-            JOptionPane.showMessageDialog(this, "Please enter a valid integer quantity.",
+         JOptionPane.showMessageDialog(this, "Please enter a valid integer quantity.",
                     "Input Error", JOptionPane.ERROR_MESSAGE);
         } catch (IllegalArgumentException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(),
                     "Validation Error", JOptionPane.WARNING_MESSAGE);
         }
+    }
+
+    private void handleAddProductDialog() {
+        String id = JOptionPane.showInputDialog(this, "Enter Product ID (e.g. P004):");
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+
+        String name = JOptionPane.showInputDialog(this, "Enter Product Name:");
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+
+        String priceStr = JOptionPane.showInputDialog(this, "Enter Price:");
+        String stockStr = JOptionPane.showInputDialog(this, "Enter Stock Quantity:");
+
+        try {
+            double price = Double.parseDouble(priceStr.trim());
+            int stock = Integer.parseInt(stockStr.trim());
+            boolean ok = DatabaseHelper.insertProduct(id.trim(), name.trim(), price, stock);
+            if (ok) {
+                String label = id.trim() + " - " + name.trim() + " ($" + price + ")";
+                productBox.addItem(label);
+                productBox.setSelectedItem(label);
+                outputArea.append("Product added to DB: " + label + " | Stock: " + stock + "\n");
+                JOptionPane.showMessageDialog(this, "Product added successfully!");
+            } else {
+                outputArea.append("Failed to add product (check duplicate ID).\n");
+            }
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Please enter valid numbers for price and stock.",
+                    "Input Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void handleAddUserDialog() {
+        String id = JOptionPane.showInputDialog(this, "Enter User ID (e.g. U2):");
+        if (id == null || id.trim().isEmpty()) {
+            return;
+        }
+
+        String name = JOptionPane.showInputDialog(this, "Enter User Name:");
+        if (name == null || name.trim().isEmpty()) {
+            return;
+        }
+
+        String email = JOptionPane.showInputDialog(this, "Enter Email:");
+        if (email == null || email.trim().isEmpty()) {
+            return;
+        }
+
+        String role = JOptionPane.showInputDialog(this, "Enter Role (CUSTOMER / ADMIN):");
+        if (role == null || role.trim().isEmpty()) {
+            role = "CUSTOMER";
+        }
+
+        boolean ok = DatabaseHelper.insertUser(id.trim(), name.trim(), email.trim(), role.trim().toUpperCase());
+        if (ok) {
+            outputArea.append("User added to DB: " + id.trim() + " | " + name.trim() + " | " + email.trim() + "\n");
+            JOptionPane.showMessageDialog(this, "User added successfully!");
+        } else {
+            outputArea.append("Failed to add user (check duplicate ID or email).\n");
+        }
+    }
+
+    private void handleShowAllTables() {
+        String report = DatabaseHelper.getAllUsersFormatted()
+                + "\n" + DatabaseHelper.getAllProductsFormatted()
+                + "\n" + DatabaseHelper.getAllOrdersFormatted();
+        outputArea.setText(report);
     }
 
     private Product createSelectedProduct() {
@@ -104,4 +184,5 @@ public class StoreGUI extends JFrame {
         }
         return new Product("P001", "Laptop", 850.0, 10);
     }
-}
+}   
+        
